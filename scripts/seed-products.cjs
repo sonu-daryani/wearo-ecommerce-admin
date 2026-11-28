@@ -1,5 +1,5 @@
 /**
- * Seed catalog into MongoDB (upsert by id). Run:
+ * Seed catalog into Postgres (upsert by id). Run:
  *   npm run seed:products
  */
 require("./load-env.cjs");

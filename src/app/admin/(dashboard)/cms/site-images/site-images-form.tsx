@@ -1,8 +1,7 @@
 "use client";
 
 import { useFormState, useFormStatus } from "react-dom";
-import type { SiteImageKey } from "@/lib/site-assets";
-import { SITE_IMAGE_KEYS } from "@/lib/site-assets";
+import { SITE_IMAGE_KEYS, type SiteImageKey } from "@/lib/site-image-keys";
 import { useAdminFormToast } from "@/hooks/use-admin-form-toast";
 import type { SiteImagesFormState } from "./actions";
 import { CmsImageUrlField } from "./cms-image-url-field";

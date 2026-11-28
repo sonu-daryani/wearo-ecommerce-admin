@@ -1,5 +1,5 @@
 /**
- * Promote a user to ADMIN by email (MongoDB / Prisma).
+ * Promote a user to ADMIN by email (Postgres / Prisma).
  * Usage: npm run set-admin -- you@example.com
  * Requires DATABASE_URL (e.g. via .env.local with dotenv-cli).
  */

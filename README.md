@@ -1,6 +1,6 @@
 # Wearo Admin
 
-Separate Next.js app for **CMS**, **site images**, **product catalog**, **company & payment settings**, and future **CRM** screens. It shares the **same MongoDB database and Prisma schema** as the storefront ([wearo-ecommerce](https://github.com/sonu-daryani/wearo-ecommerce)).
+Separate Next.js app for **CMS**, **site images**, **product catalog**, **company & payment settings**, and future **CRM** screens. It shares the **same Neon Postgres database and Prisma schema** as the storefront ([wearo-ecommerce](https://github.com/sonu-daryani/wearo-ecommerce)).
 
 ---
 
@@ -15,7 +15,7 @@ cp .env.example .env.local
 
 Set in **`.env.local`**:
 
-- **`DATABASE_URL`** — same MongoDB as the storefront
+- **`DATABASE_URL`** — pooled Neon Postgres URL, same DB as the storefront; **`DATABASE_URL_UNPOOLED`** — direct URL for `prisma migrate deploy` (`npm run db:migrate`). Migrations live in the storefront repo and are mirrored here
 - **`AUTH_SECRET`**, **`AUTH_URL=http://localhost:3001`**
 - **Google OAuth** (`AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`) — redirect URI: `http://localhost:3001/api/auth/callback/google`
 - **`R2_*`** — optional R2 uploads for CMS / catalog images
@@ -36,7 +36,7 @@ After schema changes: **`npx prisma db push`** (or your `db:push` script) so `Co
 - **`/admin/settings`** — company name, logo, SEO, **currency** (code, symbol, locale, decimals).
 - **`/admin/settings/payment`** — COD fees, online channels (UPI, card, wallet, net banking), **payment providers** (Stripe, Razorpay, Cashfree):
   - Add providers from a dropdown; each provider has a card with **integration + keys** modal and **remove**.
-  - **Publishable / App ID** fields and **API secrets** are stored in MongoDB and used only on the server (storefront reads the same DB for payment APIs).
+  - **Publishable / App ID** fields and **API secrets** are stored in Postgres and used only on the server (storefront reads the same DB for payment APIs).
 
 The storefront exposes public flags via **`GET /api/company-settings`** (no secrets).
 

@@ -1,5 +1,5 @@
 /**
- * Promote a user to SUPERADMIN by email (MongoDB / Prisma).
+ * Promote a user to SUPERADMIN by email (Postgres / Prisma).
  * Usage: npm run set-superadmin -- you@example.com
  * Super admins can delete seeded catalog products (`isDefault: true`).
  */
