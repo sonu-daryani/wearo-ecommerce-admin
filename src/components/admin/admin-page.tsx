@@ -15,34 +15,29 @@ export function AdminPageHeader({
   backHref: string;
   backLabel: string;
   title: string;
-  description: ReactNode;
+  description?: ReactNode;
   actions?: ReactNode;
   className?: string;
 }) {
   return (
-    <section
-      className={cn(
-        "mb-8 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-sm sm:p-8",
-        className
-      )}
-    >
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
-        <div className="min-w-0 flex-1">
-          <Link
-            href={backHref}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
-          >
-            <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden />
-            {backLabel}
-          </Link>
-          <h1 className="mt-4 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{title}</h1>
-          <div className="mt-2 max-w-3xl text-sm leading-relaxed text-slate-600">{description}</div>
+    <header className={cn("mb-6", className)}>
+      <Link
+        href={backHref}
+        className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 transition-colors hover:text-slate-900"
+      >
+        <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden />
+        {backLabel}
+      </Link>
+      <div className="mt-2 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="break-words text-2xl font-bold tracking-tight text-slate-900">{title}</h1>
+          {description ? (
+            <div className="mt-1 max-w-2xl text-sm text-slate-600">{description}</div>
+          ) : null}
         </div>
-        {actions ? (
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">{actions}</div>
-        ) : null}
+        {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
       </div>
-    </section>
+    </header>
   );
 }
 

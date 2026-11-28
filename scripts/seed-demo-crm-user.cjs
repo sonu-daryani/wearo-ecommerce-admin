@@ -2,22 +2,25 @@
  * Upserts a public demo admin user: CONTRIBUTOR role (create new CMS + products only;
  * cannot edit/delete existing rows — enforced in RBAC + server actions).
  *
+ * Defaults match the demo callout on both login pages (storefront + admin share one DB),
+ * i.e. NEXT_PUBLIC_DEMO_LOGIN_EMAIL / NEXT_PUBLIC_DEMO_LOGIN_PASSWORD.
+ *
  * Usage:
  *   npm run seed:demo-crm
  *   DEMO_CRM_EMAIL=x@y.com DEMO_CRM_PASSWORD='secret' npm run seed:demo-crm
  *
- * Requires DATABASE_URL (use dotenv via package.json). After changing Role enum, run:
- *   npm run db:push
+ * Requires DATABASE_URL (use dotenv via package.json).
  */
+require("./load-env.cjs");
 const bcrypt = require("bcryptjs");
 const { PrismaClient } = require("@prisma/client");
 
 const prisma = new PrismaClient();
 
 async function main() {
-  const email = (process.env.DEMO_CRM_EMAIL || "demo.crm@wearo.in").trim().toLowerCase();
-  const password = process.env.DEMO_CRM_PASSWORD || "WearoPublicDemo!2026";
-  const name = (process.env.DEMO_CRM_NAME || "Public CRM demo").trim();
+  const email = (process.env.DEMO_CRM_EMAIL || process.env.NEXT_PUBLIC_DEMO_LOGIN_EMAIL || "demo@wearo.in").trim().toLowerCase();
+  const password = process.env.DEMO_CRM_PASSWORD || process.env.NEXT_PUBLIC_DEMO_LOGIN_PASSWORD || "admin123+";
+  const name = (process.env.DEMO_CRM_NAME || "Wearo Demo").trim();
 
   const hash = await bcrypt.hash(password, 12);
 

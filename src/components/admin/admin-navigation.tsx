@@ -114,7 +114,7 @@ export function AdminSidebar({ storefrontUrl, email, roleLabel }: ShellProps) {
         </p>
         <Link href="/admin/cms" className={navLinkClass(isCmsDocumentsActive(pathname))}>
           <FileText className="h-4 w-4 shrink-0 opacity-90" aria-hidden />
-          CMS documents
+          Content
         </Link>
         <Link
           href="/admin/cms/site-images"
@@ -177,7 +177,7 @@ const MOBILE_LINKS: {
   { href: "/admin/orders", label: "Orders" },
   { href: "/admin/customers", label: "Customers" },
   { href: "/admin/products", label: "Products" },
-  { href: "/admin/cms", label: "CMS", active: isCmsDocumentsActive },
+  { href: "/admin/cms", label: "Content", active: isCmsDocumentsActive },
   { href: "/admin/cms/site-images", label: "Site img", active: isSiteImagesActive },
   {
     href: "/admin/settings",

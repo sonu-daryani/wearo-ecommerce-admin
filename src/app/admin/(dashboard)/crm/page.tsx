@@ -6,25 +6,21 @@ import type { Role } from "@prisma/client";
 import { redirect } from "next/navigation";
 import { getCompanySettings } from "@/lib/company-settings";
 import { getPaymentSetupChecklist } from "@/lib/payment-setup-checklist";
+import { formatMoney } from "@/lib/order-admin";
 import { PaymentSetupChecklist } from "./payment-setup-checklist";
-import { AdminPageHeader, AdminPanel } from "@/components/admin/admin-page";
 import {
-  ArrowRight,
-  CreditCard,
-  FileText,
-  Package,
-  Settings2,
-  ShoppingCart,
-  Users,
-} from "lucide-react";
+  adminBtnSecondary,
+  AdminPageHeader,
+  AdminPanel,
+  AdminTableThead,
+} from "@/components/admin/admin-page";
+import { EmptyState, OrderStatusBadge, PaymentStatusBadge, StatCard } from "@/components/admin/ui";
+import { IndianRupee, Receipt, ShoppingCart, Users, Wallet } from "lucide-react";
 
 export const metadata = {
   title: "Store overview",
   robots: { index: false, follow: false },
 };
-
-const shortcutCard =
-  "group flex flex-col rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm transition-all hover:border-primary/25 hover:shadow-md";
 
 export default async function CrmPage() {
   const session = await auth();
@@ -33,158 +29,119 @@ export default async function CrmPage() {
     redirect("/admin/forbidden");
   }
 
-  const canWrite = can(role, "cms:write");
-
-  const [orderCount, customerCount, paidOrdersAgg, settings] = await Promise.all([
+  const [orderCount, customerCount, paid, cod, average, recent, settings] = await Promise.all([
     prisma.order.count(),
     prisma.user.count({ where: { role: "CUSTOMER" } }),
+    prisma.order.aggregate({ where: { paymentStatus: "PAID" }, _sum: { grandTotal: true } }),
     prisma.order.aggregate({
-      where: { paymentStatus: "PAID" },
+      where: { paymentStatus: "AWAITING_COD", status: { not: "CANCELLED" } },
       _sum: { grandTotal: true },
+      _count: true,
+    }),
+    prisma.order.aggregate({ where: { status: { not: "CANCELLED" } }, _avg: { grandTotal: true } }),
+    prisma.order.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 6,
+      select: {
+        id: true,
+        orderNumber: true,
+        status: true,
+        paymentStatus: true,
+        grandTotal: true,
+        currencyCode: true,
+        createdAt: true,
+      },
     }),
     getCompanySettings(),
   ]);
 
-  const checklist = getPaymentSetupChecklist(settings);
-
-  const revenueFormatted =
-    paidOrdersAgg._sum.grandTotal != null
-      ? new Intl.NumberFormat(settings.currencyLocale, {
-          style: "currency",
-          currency: settings.currencyCode,
-          maximumFractionDigits: settings.currencyDecimalPlaces,
-        }).format(paidOrdersAgg._sum.grandTotal)
-      : "—";
+  // Totals are shown in the currency orders were actually placed in (latest order), not just the setting.
+  const currency = recent[0]?.currencyCode ?? settings.currencyCode;
+  const money = (n: number | null) => formatMoney(n ?? 0, currency, settings.currencyLocale);
 
   return (
-    <div className="space-y-10 pb-8">
+    <div className="space-y-6 pb-8">
       <AdminPageHeader
         backHref="/admin"
         backLabel="Dashboard"
         title="Store overview"
-        description={
-          <>
-            Customers, orders, and revenue at a glance. Catalog and CMS live under their own
-            sections; company profile and gateways under Settings.
-          </>
-        }
+        description="Revenue, orders and customers at a glance."
+        className="mb-0"
       />
 
-      <section aria-label="Key metrics" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Link
-          href="/admin/orders"
-          className="group rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm transition-all hover:border-primary/25 hover:shadow-md"
-        >
-          <div className="flex items-start justify-between gap-2">
-            <div className="rounded-lg bg-amber-50 p-2 text-amber-700">
-              <ShoppingCart className="h-5 w-5" aria-hidden />
-            </div>
-            <ArrowRight className="h-4 w-4 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
-          </div>
-          <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-slate-500">Orders</p>
-          <p className="mt-1 text-3xl font-bold tabular-nums text-slate-900">{orderCount}</p>
-          <p className="mt-1 text-xs font-medium text-primary">View all →</p>
-        </Link>
-
-        <Link
-          href="/admin/customers"
-          className="group rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm transition-all hover:border-primary/25 hover:shadow-md"
-        >
-          <div className="flex items-start justify-between gap-2">
-            <div className="rounded-lg bg-emerald-50 p-2 text-emerald-700">
-              <Users className="h-5 w-5" aria-hidden />
-            </div>
-            <ArrowRight className="h-4 w-4 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
-          </div>
-          <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-slate-500">
-            Customers
-          </p>
-          <p className="mt-1 text-3xl font-bold tabular-nums text-slate-900">{customerCount}</p>
-          <p className="mt-1 text-xs font-medium text-primary">View all →</p>
-        </Link>
-
-        <div className="rounded-2xl border border-slate-200/90 bg-gradient-to-br from-slate-900 to-slate-800 p-5 text-white shadow-sm sm:col-span-2 lg:col-span-2">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-            Paid revenue (tracked)
-          </p>
-          <p className="mt-2 text-3xl font-bold tabular-nums">{revenueFormatted}</p>
-          <p className="mt-2 text-xs leading-snug text-slate-400">
-            Sum of orders with payment status <span className="text-slate-200">Paid</span>
-          </p>
-        </div>
+      <section aria-label="Key metrics" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard
+          label="Paid revenue"
+          value={money(paid._sum.grandTotal)}
+          hint={`Average order ${money(average._avg.grandTotal)}`}
+          icon={IndianRupee}
+          href="/admin/orders?payment=PAID"
+        />
+        <StatCard
+          label="Cash to collect"
+          value={money(cod._sum.grandTotal)}
+          hint={`${cod._count} cash-on-delivery order${cod._count === 1 ? "" : "s"}`}
+          icon={Wallet}
+          href="/admin/orders?payment=AWAITING_COD"
+        />
+        <StatCard label="Orders" value={orderCount} hint="All statuses" icon={ShoppingCart} href="/admin/orders" />
+        <StatCard label="Customers" value={customerCount} hint="Storefront accounts" icon={Users} href="/admin/customers" />
       </section>
 
-      <div className="grid gap-8 lg:grid-cols-2">
-        <PaymentSetupChecklist summary={checklist} canEditPayment={canWrite} />
-
-        <AdminPanel padded>
-          <h2 className="text-lg font-semibold text-slate-900">Shortcuts</h2>
-          <p className="mt-1 text-sm text-slate-600">Jump to common tasks.</p>
-          <div className="mt-6 grid gap-3 sm:grid-cols-2">
-            <Link href="/admin/orders" className={shortcutCard}>
-              <div className="flex items-center justify-between">
-                <ShoppingCart className="h-5 w-5 text-slate-700" aria-hidden />
-                <ArrowRight className="h-4 w-4 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
-              </div>
-              <p className="mt-3 font-semibold text-slate-900">Orders</p>
-              <p className="mt-1 text-xs text-slate-500">Status, payment, totals</p>
-            </Link>
-            <Link href="/admin/customers" className={shortcutCard}>
-              <div className="flex items-center justify-between">
-                <Users className="h-5 w-5 text-slate-700" aria-hidden />
-                <ArrowRight className="h-4 w-4 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
-              </div>
-              <p className="mt-3 font-semibold text-slate-900">Customers</p>
-              <p className="mt-1 text-xs text-slate-500">Shopper accounts</p>
-            </Link>
-            <Link href="/admin/products" className={shortcutCard}>
-              <div className="flex items-center justify-between">
-                <Package className="h-5 w-5 text-slate-700" aria-hidden />
-                <ArrowRight className="h-4 w-4 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
-              </div>
-              <p className="mt-3 font-semibold text-slate-900">Products</p>
-              <p className="mt-1 text-xs text-slate-500">Catalog &amp; merchandising</p>
-            </Link>
-            <Link href="/admin/cms" className={shortcutCard}>
-              <div className="flex items-center justify-between">
-                <FileText className="h-5 w-5 text-slate-700" aria-hidden />
-                <ArrowRight className="h-4 w-4 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
-              </div>
-              <p className="mt-3 font-semibold text-slate-900">CMS</p>
-              <p className="mt-1 text-xs text-slate-500">Pages &amp; copy</p>
-            </Link>
-            <Link href="/admin/settings" className={shortcutCard}>
-              <div className="flex items-center justify-between">
-                <Settings2 className="h-5 w-5 text-slate-700" aria-hidden />
-                <ArrowRight className="h-4 w-4 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
-              </div>
-              <p className="mt-3 font-semibold text-slate-900">Company settings</p>
-              <p className="mt-1 text-xs text-slate-500">Brand, SEO, currency</p>
-            </Link>
-            {canWrite ? (
-              <Link href="/admin/settings/payment" className={shortcutCard}>
-                <div className="flex items-center justify-between">
-                  <CreditCard className="h-5 w-5 text-slate-700" aria-hidden />
-                  <ArrowRight className="h-4 w-4 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
-                </div>
-                <p className="mt-3 font-semibold text-slate-900">Payment settings</p>
-                <p className="mt-1 text-xs text-slate-500">COD, providers, keys</p>
-              </Link>
-            ) : (
-              <div className={`${shortcutCard} cursor-not-allowed opacity-60`}>
-                <CreditCard className="h-5 w-5 text-slate-400" aria-hidden />
-                <p className="mt-3 font-semibold text-slate-900">Payment settings</p>
-                <p className="mt-1 text-xs text-slate-500">Editors only</p>
-              </div>
-            )}
+      <AdminPanel>
+        <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+          <h2 className="font-semibold text-slate-900">Recent orders</h2>
+          <Link href="/admin/orders" className={adminBtnSecondary + " py-1.5 text-xs"}>
+            View all
+          </Link>
+        </div>
+        {recent.length === 0 ? (
+          <EmptyState
+            icon={Receipt}
+            title="No orders yet"
+            description="Completed checkouts from the shop will appear here."
+          />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <AdminTableThead>
+                <tr>
+                  <th className="px-4 py-2.5 font-medium">Order</th>
+                  <th className="px-4 py-2.5 font-medium">Date</th>
+                  <th className="px-4 py-2.5 font-medium">Payment</th>
+                  <th className="px-4 py-2.5 font-medium">Status</th>
+                  <th className="px-4 py-2.5 text-right font-medium">Total</th>
+                </tr>
+              </AdminTableThead>
+              <tbody className="divide-y divide-slate-100">
+                {recent.map((o) => (
+                  <tr key={o.id} className="hover:bg-slate-50">
+                    <td className="whitespace-nowrap px-4 py-2.5">
+                      <Link href={`/admin/orders/${o.id}`} className="font-semibold text-primary hover:underline">
+                        {o.orderNumber}
+                      </Link>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-2.5 text-slate-600">
+                      {o.createdAt.toLocaleDateString("en-IN", { dateStyle: "medium" })}
+                    </td>
+                    <td className="px-4 py-2.5">
+                      <PaymentStatusBadge status={o.paymentStatus} />
+                    </td>
+                    <td className="px-4 py-2.5">
+                      <OrderStatusBadge status={o.status} />
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-2.5 text-right font-semibold tabular-nums">
+                      {formatMoney(o.grandTotal, o.currencyCode)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-        </AdminPanel>
-      </div>
+        )}
+      </AdminPanel>
 
-      <p className="text-xs leading-relaxed text-slate-500">
-        Automations (email, refunds) can be wired to your storefront or APIs server-side — no internal
-        URLs in the browser.
-      </p>
+      <PaymentSetupChecklist summary={getPaymentSetupChecklist(settings)} canEditPayment={can(role, "cms:write")} />
     </div>
   );
 }

@@ -7,11 +7,10 @@ import { can } from "@/lib/rbac";
 import type { Role } from "@prisma/client";
 import {
   formatMoney,
-  ORDER_STATUS_LABEL,
-  PAYMENT_STATUS_LABEL,
   parseOrderItems,
   parseOrderShipping,
 } from "@/lib/order-admin";
+import { OrderStatusBadge, PaymentStatusBadge } from "@/components/admin/ui";
 
 export const metadata = {
   title: "Order detail",
@@ -37,7 +36,7 @@ export default async function AdminOrderDetailPage({ params }: { params: { id: s
   const shipping = parseOrderShipping(order.shipping);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-8 pb-8">
+    <div className="space-y-6 pb-8">
       <AdminPageHeader
         backHref="/admin/orders"
         backLabel="Orders"
@@ -53,26 +52,17 @@ export default async function AdminOrderDetailPage({ params }: { params: { id: s
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Order status</p>
-          <p className="mt-2 text-lg font-semibold text-slate-900">
-            {ORDER_STATUS_LABEL[order.status]}
-          </p>
-        </div>
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Payment</p>
-          <p className="mt-2 text-lg font-semibold text-slate-900">
-            {PAYMENT_STATUS_LABEL[order.paymentStatus]}
-          </p>
-          <p className="mt-2 text-sm capitalize text-slate-600">
-            {order.paymentMethod}
-            {order.paymentProvider ? ` · ${order.paymentProvider}` : ""}
-          </p>
-        </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <OrderStatusBadge status={order.status} />
+        <PaymentStatusBadge status={order.paymentStatus} />
+        <span className="text-sm capitalize text-slate-600">
+          {order.paymentMethod}
+          {order.paymentProvider ? ` · ${order.paymentProvider}` : ""}
+        </span>
       </div>
 
-      <AdminPanel padded className="mb-0">
+      <div className="grid items-start gap-6 lg:grid-cols-3">
+      <AdminPanel padded className="lg:col-span-2">
         <h2 className="font-semibold text-slate-900 mb-4">Line items</h2>
         {lines.length === 0 ? (
           <p className="text-sm text-slate-500">No line items parsed (legacy shape).</p>
@@ -140,11 +130,19 @@ export default async function AdminOrderDetailPage({ params }: { params: { id: s
             </div>
             <div>
               <dt className="text-slate-500">Email</dt>
-              <dd className="text-slate-800">{shipping.email}</dd>
+              <dd>
+                <a href={`mailto:${shipping.email}`} className="break-all text-primary hover:underline">
+                  {shipping.email}
+                </a>
+              </dd>
             </div>
             <div>
               <dt className="text-slate-500">Phone</dt>
-              <dd className="text-slate-800">{shipping.phone}</dd>
+              <dd>
+                <a href={`tel:${shipping.phone}`} className="text-primary hover:underline">
+                  {shipping.phone}
+                </a>
+              </dd>
             </div>
             <div>
               <dt className="text-slate-500">Address</dt>
@@ -165,10 +163,10 @@ export default async function AdminOrderDetailPage({ params }: { params: { id: s
         )}
       </AdminPanel>
 
-      <p className="text-xs leading-relaxed text-slate-500">
-        Internal reference: <code className="bg-slate-100 px-1 rounded">{order.id}</code> · Guest
-        link uses <code className="bg-slate-100 px-1 rounded">publicToken</code> on the storefront, not
-        shown here for security.
+      </div>
+
+      <p className="text-xs text-slate-500">
+        Internal reference: <code className="rounded bg-slate-100 px-1">{order.id}</code>
       </p>
     </div>
   );
