@@ -1,4 +1,27 @@
-# Wearo Admin
+# Wearo admin
+
+Admin panel for the Wearo storefront: CMS, products, payment and company settings.
+
+**Live demo: [admin-wearo.vercel.app](https://admin-wearo.vercel.app)**
+
+[![Tour of Wearo admin](docs/screenshots/tour.gif)](https://admin-wearo.vercel.app)
+
+| Desktop | Mobile |
+| --- | --- |
+| ![Desktop](docs/screenshots/desktop.png) | <img src="docs/screenshots/mobile.png" width="220" alt="Mobile"> |
+
+_The screenshots show the sign-in page because everything else is behind login._
+
+**Stack:** Next.js 14 · TypeScript · Prisma · Neon Postgres · Tailwind CSS
+
+## What it does
+
+- Role-based access: viewer, editor, admin
+- Catalogue and site-image management with optional R2 uploads
+- Payment provider settings (Stripe, Razorpay, Cashfree)
+- The sign-in page shows a create-only demo account for visitors
+
+## Details
 
 Separate Next.js app for **CMS**, **site images**, **product catalog**, **company & payment settings**, and future **CRM** screens. It shares the **same Neon Postgres database and Prisma schema** as the storefront ([wearo-ecommerce](https://github.com/sonu-daryani/wearo-ecommerce)).
 
